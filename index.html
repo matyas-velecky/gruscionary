@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Osobní sbírka slov, obrázků a citátů, ke kterým se chcete vracet."
+    />
+    <title>Gruscionary — sbírka slov a citátů</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Gruscionary – domů">
+          <span class="brand-mark" aria-hidden="true">g.</span>
+          <span>gruscionary</span>
+        </a>
+        <span class="topbar-note"><span class="live-dot"></span> vaše malá knihovna</span>
+        <button class="login-toggle" id="login-toggle" type="button">Přihlásit se</button>
+        <button class="logout-button" id="logout-button" type="button" hidden>Odhlásit se</button>
+      </header>
+
+      <section class="login-section" id="login-section" aria-labelledby="login-title" hidden>
+        <div class="login-card">
+          <span class="login-mark" aria-hidden="true">g.</span>
+          <p class="section-kicker">VAŠE SOUKROMÁ KNIHOVNA</p>
+          <h1 id="login-title">Vítejte zpět.</h1>
+          <p class="login-copy">Přihlaste se a pokračujte ve své sbírce slov a citátů.</p>
+          <form id="login-form" class="login-form">
+            <label class="field">
+              <span class="field-label">Uživatelské jméno</span>
+              <input
+                id="username-input"
+                name="username"
+                type="text"
+                autocomplete="username"
+                maxlength="64"
+                required
+              />
+            </label>
+            <label class="field">
+              <span class="field-label">Heslo</span>
+              <input
+                id="password-input"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+            </label>
+            <button class="submit-button login-submit" type="submit">
+              Přihlásit se <span aria-hidden="true">↗</span>
+            </button>
+            <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+
+      <main id="app-main">
+        <section class="intro" aria-labelledby="page-title">
+          <div class="intro-text">
+            <p class="eyebrow"><span class="eyebrow-line"></span> SBÍREJTE SLOVA, KTERÁ VE VÁS ZŮSTANOU</p>
+            <h1 id="page-title">Každá slova mohou být zkomolena,<br /><em>ale jejich význam je neměný</em></h1>
+            <p class="intro-copy">
+              Osobní sbírka nových slov, obrázků a citátů, ke kterým se chcete vracet.
+            </p>
+          </div>
+          <img class="hero-image" src="god.jpg" alt="Portrét z fotografie god.jpg" />
+        </section>
+
+        <section class="library" aria-label="Vaše osobní knihovna">
+          <div class="library-heading">
+            <div class="tabs" role="tablist" aria-label="Části knihovny">
+              <button
+                class="tab is-active"
+                id="words-tab"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="words-panel"
+                data-tab="words"
+              >
+                <span class="tab-icon" aria-hidden="true">✳</span>
+                Slovníček <span class="tab-count" id="word-count">0</span>
+              </button>
+              <button
+                class="tab"
+                id="quotes-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="quotes-panel"
+                data-tab="quotes"
+                tabindex="-1"
+              >
+                <span class="tab-icon quote-icon" aria-hidden="true">“</span>
+                Citáty <span class="tab-count" id="quote-count">0</span>
+              </button>
+            </div>
+            <span class="private-note"><span aria-hidden="true">↗</span> uloženo v databázi</span>
+          </div>
+
+          <div
+            class="tab-panel"
+            id="words-panel"
+            role="tabpanel"
+            aria-labelledby="words-tab"
+            tabindex="0"
+          >
+            <div class="panel-top">
+              <div>
+                <p class="section-kicker">VAŠE SBÍRKA SLOV</p>
+                <h2>Slovo, které stojí za to</h2>
+                <p class="section-copy">Zapište si slovo, jeho výslovnost a obrázek, který vám ho připomíná.</p>
+              </div>
+              <span class="panel-flower" aria-hidden="true">✳</span>
+            </div>
+
+            <p class="viewer-note" id="word-viewer-note">
+              Přidávat a odebírat slova může pouze vlastník.
+              <button class="inline-login-button" type="button" data-open-login>Přihlásit se</button>
+            </p>
+            <form class="entry-form" id="word-form" hidden>
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label">Slovo <span class="required-mark">*</span></span>
+                  <input
+                    id="word-input"
+                    name="word"
+                    type="text"
+                    placeholder="např. petrichor"
+                    maxlength="80"
+                    autocomplete="off"
+                    required
+                  />
+                </label>
+                <label class="field">
+                  <span class="field-label">Výslovnost <span class="required-mark">*</span></span>
+                  <input
+                    id="pronunciation-input"
+                    name="pronunciation"
+                    type="text"
+                    placeholder="např. PET-rih-kor"
+                    maxlength="100"
+                    autocomplete="off"
+                    required
+                  />
+                </label>
+              </div>
+              <div class="form-row image-row">
+                <label class="field">
+                  <span class="field-label">Odkaz na obrázek</span>
+                  <input
+                    id="image-url-input"
+                    name="imageUrl"
+                    type="url"
+                    placeholder="https://…"
+                    autocomplete="url"
+                  />
+                </label>
+                <label class="field file-field">
+                  <span class="field-label">Nebo vyberte obrázek</span>
+                  <span class="file-control">
+                    <input id="image-file-input" name="imageFile" type="file" accept="image/*" aria-label="Vybrat obrázek ze zařízení" />
+                    <span class="file-button" aria-hidden="true">Vybrat obrázek</span>
+                    <span class="file-name" id="file-name">Není vybrán žádný soubor</span>
+                  </span>
+                </label>
+              </div>
+              <div class="form-footer">
+                <p class="form-hint"><span aria-hidden="true">✦</span> Přidejte odkaz na obrázek nebo nahrajte vlastní.</p>
+                <button class="submit-button" type="submit">
+                  Přidat do slovníčku <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="collection-heading">
+              <h3>Vaše sbírka</h3>
+              <span id="word-summary">0 slov</span>
+            </div>
+            <div class="empty-state" id="word-empty">
+              <span class="empty-icon" aria-hidden="true">✳</span>
+              <p>Tady bude vaše další oblíbené slovo.</p>
+              <span>Začněte slovem, které vás zaujalo.</span>
+            </div>
+            <div class="word-grid" id="word-list" aria-live="polite"></div>
+          </div>
+
+          <div
+            class="tab-panel"
+            id="quotes-panel"
+            role="tabpanel"
+            aria-labelledby="quotes-tab"
+            tabindex="0"
+            hidden
+          >
+            <div class="panel-top">
+              <div>
+                <p class="section-kicker">CITÁTY, KE KTERÝM SE VRACÍTE</p>
+                <h2>Uchovejte si dobrou myšlenku</h2>
+                <p class="section-copy">Uložte si věty, které jako by si našly právě vás.</p>
+              </div>
+              <span class="panel-flower quote-flower" aria-hidden="true">“ ”</span>
+            </div>
+
+            <p class="viewer-note" id="quote-viewer-note">
+              Přidávat a odebírat citáty může pouze vlastník.
+              <button class="inline-login-button" type="button" data-open-login>Přihlásit se</button>
+            </p>
+            <form class="entry-form quote-form" id="quote-form" hidden>
+              <label class="field">
+                <span class="field-label">Citát <span class="required-mark">*</span></span>
+                <textarea
+                  id="quote-input"
+                  name="quote"
+                  rows="3"
+                  placeholder="Napište nebo vložte větu, kterou si chcete zapamatovat…"
+                  maxlength="500"
+                  required
+                ></textarea>
+              </label>
+              <div class="form-row quote-bottom-row">
+                <label class="field">
+                  <span class="field-label">Autor <span class="optional-note">(nepovinné)</span></span>
+                  <input
+                    id="quote-author-input"
+                    name="author"
+                    type="text"
+                    placeholder="Autor nebo zdroj"
+                    maxlength="100"
+                    autocomplete="off"
+                  />
+                </label>
+                <div class="quote-submit-wrap">
+                  <button class="submit-button" type="submit">
+                    Uložit citát <span aria-hidden="true">↗</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div class="collection-heading">
+              <h3>Vaše sbírka</h3>
+              <span id="quote-summary">0 citátů</span>
+            </div>
+            <div class="empty-state quote-empty" id="quote-empty">
+              <span class="empty-icon" aria-hidden="true">“</span>
+              <p>Věta, kterou máte rádi, si zaslouží své místo.</p>
+              <span>Uložte si citát a vraťte se k němu, kdykoli budete chtít.</span>
+            </div>
+            <div class="quote-list" id="quote-list" aria-live="polite"></div>
+          </div>
+          <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Pro slova, o která nechcete přijít.</span>
+        <span class="footer-mark" aria-hidden="true">g.</span>
+      </footer>
+    </div>
+  </body>
+</html>
