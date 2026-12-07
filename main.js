@@ -9,31 +9,20 @@ const wordEmpty = document.querySelector("#word-empty");
 const quoteEmpty = document.querySelector("#quote-empty");
 const statusMessage = document.querySelector("#status-message");
 
-const WORDS_STORAGE_KEY = "gruscionary.words";
-const QUOTES_STORAGE_KEY = "gruscionary.quotes";
-
-function loadCollection(key) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveCollection(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-let words = loadCollection(WORDS_STORAGE_KEY);
-let quotes = loadCollection(QUOTES_STORAGE_KEY);
+const supabaseUrl = window.GRUSCIONARY_CONFIG?.supabaseUrl?.replace(/\/+$/, "");
+const supabaseAnonKey = window.GRUSCIONARY_CONFIG?.supabaseAnonKey;
+const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+const supabaseConfigMessage =
+  "Doplňte URL projektu a veřejný klíč Supabase v souboru config.js.";
+let words = [];
+let quotes = [];
 
 function showStatus(message) {
   statusMessage.textContent = message;
 }
 
 function clearStatus() {
-  statusMessage.textContent = "";
+  statusMessage.textContent = isSupabaseConfigured ? "" : supabaseConfigMessage;
 }
 
 function updateCounts() {
@@ -125,6 +114,49 @@ function readImage(file) {
   });
 }
 
+async function apiRequest(table, { method = "GET", body } = {}) {
+  const url = new URL(`${supabaseUrl}/rest/v1/${table}`);
+  const headers = {
+    Accept: "application/json",
+    apikey: supabaseAnonKey,
+  };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    headers.Prefer = "return=representation";
+  } else {
+    url.searchParams.set("select", "*");
+    url.searchParams.set("order", "created_at.desc");
+  }
+
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const responseText = await response.text();
+  let result;
+  try {
+    result = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    result = null;
+  }
+  if (!response.ok) {
+    throw new Error(
+      result?.message || result?.hint || `Databáze vrátila chybu (${response.status}).`,
+    );
+  }
+  if (method === "POST") {
+    if (!Array.isArray(result) || !result[0]) {
+      throw new Error("Databáze nevrátila uložený záznam.");
+    }
+    return result[0];
+  }
+  if (!Array.isArray(result)) {
+    throw new Error("Databáze vrátila neočekávaná data.");
+  }
+  return result;
+}
+
 document.querySelectorAll("[data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => activateTab(tab.dataset.tab));
   tab.addEventListener("keydown", (event) => {
@@ -191,12 +223,12 @@ wordForm.addEventListener("submit", async (event) => {
       pronunciation: wordForm.elements.pronunciation.value.trim(),
       image: file ? await readImage(file) : imageUrl,
     };
-    words = [word, ...words];
-    saveCollection(WORDS_STORAGE_KEY, words);
+    const savedWord = await apiRequest("words", { method: "POST", body: word });
+    words = [savedWord, ...words];
     wordForm.reset();
     fileName.textContent = "Není vybrán žádný soubor";
     render();
-    showStatus("Slovo bylo přidáno do vašeho místního slovníčku.");
+    showStatus("Slovo bylo přidáno do společného slovníčku.");
   } catch (error) {
     showStatus(error.message || "Slovo se nepodařilo uložit.");
   } finally {
@@ -204,20 +236,50 @@ wordForm.addEventListener("submit", async (event) => {
   }
 });
 
-quoteForm.addEventListener("submit", (event) => {
+quoteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearStatus();
 
-  const quote = {
-    id: crypto.randomUUID(),
-    text: quoteForm.elements.quote.value.trim(),
-    author: quoteForm.elements.author.value.trim(),
-  };
-  quotes = [quote, ...quotes];
-  saveCollection(QUOTES_STORAGE_KEY, quotes);
-  quoteForm.reset();
-  render();
-  showStatus("Citát byl přidán do vašeho místního seznamu.");
+  const submitButton = quoteForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const quote = {
+      id: crypto.randomUUID(),
+      text: quoteForm.elements.quote.value.trim(),
+      author: quoteForm.elements.author.value.trim(),
+    };
+    const savedQuote = await apiRequest("quotes", { method: "POST", body: quote });
+    quotes = [savedQuote, ...quotes];
+    quoteForm.reset();
+    render();
+    showStatus("Citát byl přidán do společné sbírky.");
+  } catch (error) {
+    showStatus(error.message || "Citát se nepodařilo uložit.");
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
-render();
+async function initialize() {
+  if (!isSupabaseConfigured) {
+    render();
+    wordForm.querySelector('button[type="submit"]').disabled = true;
+    quoteForm.querySelector('button[type="submit"]').disabled = true;
+    showStatus(supabaseConfigMessage);
+    return;
+  }
+
+  try {
+    [words, quotes] = await Promise.all([
+      apiRequest("words"),
+      apiRequest("quotes"),
+    ]);
+    render();
+    clearStatus();
+  } catch (error) {
+    showStatus(`Sbírku se nepodařilo načíst: ${error.message}`);
+    console.error("Nepodařilo se načíst sdílenou sbírku.", error);
+  }
+}
+
+initialize();

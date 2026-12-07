@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Osobní sbírka slov, obrázků a citátů, ke kterým se chcete vracet."
+      content="Sdílená sbírka slov, obrázků a citátů, ke kterým se chcete vracet."
     />
     <title>Gruscionary — sbírka slov a citátů</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,6 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
+    <script src="config.js" defer></script>
     <script src="main.js" defer></script>
   </head>
   <body>
@@ -24,7 +25,7 @@
           <span class="brand-mark" aria-hidden="true">g.</span>
           <span>gruscionary</span>
         </a>
-        <span class="topbar-note"><span class="live-dot"></span> vaše malá knihovna</span>
+        <span class="topbar-note"><span class="live-dot"></span> sdílená knihovna</span>
       </header>
 
       <main>
@@ -33,13 +34,13 @@
             <p class="eyebrow"><span class="eyebrow-line"></span> SBÍREJTE SLOVA, KTERÁ VE VÁS ZŮSTANOU</p>
             <h1 id="page-title">Každá slova mohou být zkomolena,<br /><em>ale jejich význam je neměný</em></h1>
             <p class="intro-copy">
-              Osobní sbírka nových slov, obrázků a citátů, ke kterým se chcete vracet.
+              Sdílená sbírka nových slov, obrázků a citátů, ke kterým se chcete vracet.
             </p>
           </div>
           <img class="hero-image" src="god.jpg" alt="Portrét z fotografie god.jpg" />
         </section>
 
-        <section class="library" aria-label="Vaše osobní knihovna">
+        <section class="library" aria-label="Sdílená knihovna">
           <div class="library-heading">
             <div class="tabs" role="tablist" aria-label="Části knihovny">
               <button
@@ -68,7 +69,7 @@
                 Citáty <span class="tab-count" id="quote-count">0</span>
               </button>
             </div>
-            <span class="private-note"><span aria-hidden="true">↗</span> uložené pouze zde</span>
+            <span class="private-note"><span aria-hidden="true">↗</span> sdílené pro všechny</span>
           </div>
 
           <div
@@ -80,7 +81,7 @@
           >
             <div class="panel-top">
               <div>
-                <p class="section-kicker">OSOBNÍ SBÍRKA SLOV</p>
+                <p class="section-kicker">SPOLEČNÁ SBÍRKA SLOV</p>
                 <h2>Slovo, které stojí za to</h2>
                 <p class="section-copy">Zapište si slovo, jeho výslovnost a obrázek, který vám ho připomíná.</p>
               </div>
@@ -88,7 +89,7 @@
             </div>
 
             <p class="viewer-note">
-              Záznamy se ukládají pouze do tohoto prohlížeče.
+              Záznamy se ukládají do společné sbírky a zobrazí se všem návštěvníkům.
             </p>
             <form class="entry-form" id="word-form">
               <div class="form-row">
@@ -146,7 +147,7 @@
             </form>
 
             <div class="collection-heading">
-              <h3>Vaše sbírka</h3>
+              <h3>Společná sbírka</h3>
               <span id="word-summary">0 slov</span>
             </div>
             <div class="empty-state" id="word-empty">
@@ -167,7 +168,7 @@
           >
             <div class="panel-top">
               <div>
-                <p class="section-kicker">OSOBNÍ SBÍRKA CITÁTŮ</p>
+                <p class="section-kicker">SPOLEČNÁ SBÍRKA CITÁTŮ</p>
                 <h2>Uchovejte si dobrou myšlenku</h2>
                 <p class="section-copy">Uložte si věty, které jako by si našly právě vás.</p>
               </div>
@@ -175,7 +176,7 @@
             </div>
 
             <p class="viewer-note">
-              Záznamy se ukládají pouze do tohoto prohlížeče.
+              Záznamy se ukládají do společné sbírky a zobrazí se všem návštěvníkům.
             </p>
             <form class="entry-form quote-form" id="quote-form">
               <label class="field">
@@ -210,7 +211,7 @@
             </form>
 
             <div class="collection-heading">
-              <h3>Vaše sbírka</h3>
+              <h3>Společná sbírka</h3>
               <span id="quote-summary">0 citátů</span>
             </div>
             <div class="empty-state quote-empty" id="quote-empty">
