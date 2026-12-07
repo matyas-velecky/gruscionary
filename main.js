@@ -9,8 +9,24 @@ const wordEmpty = document.querySelector("#word-empty");
 const quoteEmpty = document.querySelector("#quote-empty");
 const statusMessage = document.querySelector("#status-message");
 
-let words = [];
-let quotes = [];
+const WORDS_STORAGE_KEY = "gruscionary.words";
+const QUOTES_STORAGE_KEY = "gruscionary.quotes";
+
+function loadCollection(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCollection(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+let words = loadCollection(WORDS_STORAGE_KEY);
+let quotes = loadCollection(QUOTES_STORAGE_KEY);
 
 function showStatus(message) {
   statusMessage.textContent = message;
@@ -18,22 +34,6 @@ function showStatus(message) {
 
 function clearStatus() {
   statusMessage.textContent = "";
-}
-
-async function apiRequest(path, { method = "GET", body } = {}) {
-  const options = {
-    method,
-    headers: { Accept: "application/json" },
-  };
-  if (body !== undefined) {
-    options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
-  }
-
-  const response = await fetch(path, options);
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
-  return result;
 }
 
 function updateCounts() {
@@ -53,14 +53,17 @@ function renderWords() {
     const card = document.createElement("article");
     card.className = "word-card";
 
-    const image = document.createElement("img");
-    image.className = "word-card-image";
-    image.src = word.image;
-    image.alt = `Obrázek ke slovu ${word.word}`;
-    image.loading = "lazy";
-    image.addEventListener("error", () => {
-      image.hidden = true;
-    }, { once: true });
+    if (word.image) {
+      const image = document.createElement("img");
+      image.className = "word-card-image";
+      image.src = word.image;
+      image.alt = `Obrázek ke slovu ${word.word}`;
+      image.loading = "lazy";
+      image.addEventListener("error", () => {
+        image.hidden = true;
+      }, { once: true });
+      card.append(image);
+    }
 
     const content = document.createElement("div");
     content.className = "word-card-content";
@@ -73,7 +76,7 @@ function renderWords() {
     pronunciation.textContent = word.pronunciation;
 
     content.append(title, pronunciation);
-    card.append(image, content);
+    card.append(content);
     wordList.append(card);
   }
 }
@@ -188,12 +191,12 @@ wordForm.addEventListener("submit", async (event) => {
       pronunciation: wordForm.elements.pronunciation.value.trim(),
       image: file ? await readImage(file) : imageUrl,
     };
-    const savedWord = await apiRequest("/api/words", { method: "POST", body: word });
-    words = [savedWord, ...words];
+    words = [word, ...words];
+    saveCollection(WORDS_STORAGE_KEY, words);
     wordForm.reset();
     fileName.textContent = "Není vybrán žádný soubor";
     render();
-    showStatus("Slovo bylo přidáno do společného slovníčku.");
+    showStatus("Slovo bylo přidáno do vašeho místního slovníčku.");
   } catch (error) {
     showStatus(error.message || "Slovo se nepodařilo uložit.");
   } finally {
@@ -201,42 +204,20 @@ wordForm.addEventListener("submit", async (event) => {
   }
 });
 
-quoteForm.addEventListener("submit", async (event) => {
+quoteForm.addEventListener("submit", (event) => {
   event.preventDefault();
   clearStatus();
 
-  const submitButton = quoteForm.querySelector('button[type="submit"]');
-  submitButton.disabled = true;
-  try {
-    const quote = {
-      id: crypto.randomUUID(),
-      text: quoteForm.elements.quote.value.trim(),
-      author: quoteForm.elements.author.value.trim(),
-    };
-    const savedQuote = await apiRequest("/api/quotes", { method: "POST", body: quote });
-    quotes = [savedQuote, ...quotes];
-    quoteForm.reset();
-    render();
-    showStatus("Citát byl přidán do společné sbírky.");
-  } catch (error) {
-    showStatus(error.message || "Citát se nepodařilo uložit.");
-  } finally {
-    submitButton.disabled = false;
-  }
+  const quote = {
+    id: crypto.randomUUID(),
+    text: quoteForm.elements.quote.value.trim(),
+    author: quoteForm.elements.author.value.trim(),
+  };
+  quotes = [quote, ...quotes];
+  saveCollection(QUOTES_STORAGE_KEY, quotes);
+  quoteForm.reset();
+  render();
+  showStatus("Citát byl přidán do vašeho místního seznamu.");
 });
 
-async function initialize() {
-  try {
-    [words, quotes] = await Promise.all([
-      apiRequest("/api/words"),
-      apiRequest("/api/quotes"),
-    ]);
-    render();
-    clearStatus();
-  } catch (error) {
-    showStatus("Sbírku se nepodařilo načíst. Zkontrolujte připojení k serveru a obnovte stránku.");
-    console.error("Nepodařilo se načíst veřejnou sbírku.", error);
-  }
-}
-
-initialize();
+render();
