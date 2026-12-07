@@ -1,12 +1,8 @@
-import hashlib
-import hmac
 import json
 import mimetypes
 import os
 import re
-import secrets
 import sqlite3
-import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,18 +14,8 @@ ROOT = Path(__file__).resolve().parent
 DATABASE_PATH = Path(os.environ.get("DATABASE_PATH", "/data/gruscionary.sqlite3"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
-COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0").lower() in {"1", "true", "yes"}
-SESSION_TTL = 8 * 60 * 60
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
 MAX_IMAGE_CHARS = 3 * 1024 * 1024
-USERNAME = os.environ.get("APP_USERNAME", "")
-PASSWORD = os.environ.get("APP_PASSWORD", "")
-PASSWORD_SALT = secrets.token_bytes(32)
-PASSWORD_HASH = hashlib.pbkdf2_hmac(
-    "sha256", PASSWORD.encode("utf-8"), PASSWORD_SALT, 600_000
-)
-LOGIN_ATTEMPTS = {}
-LOGIN_ATTEMPTS_LOCK = threading.Lock()
 STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
@@ -59,10 +45,6 @@ def initialize_database():
                 text TEXT NOT NULL,
                 author TEXT NOT NULL
             );
-            CREATE TABLE IF NOT EXISTS sessions (
-                token_hash TEXT PRIMARY KEY,
-                expires_at INTEGER NOT NULL
-            );
             """
         )
 
@@ -76,28 +58,6 @@ def database_connection():
             yield connection
     finally:
         connection.close()
-
-
-def valid_login(username, password, client_ip):
-    now = time.time()
-    with LOGIN_ATTEMPTS_LOCK:
-        attempts = [stamp for stamp in LOGIN_ATTEMPTS.get(client_ip, []) if now - stamp < 300]
-        LOGIN_ATTEMPTS[client_ip] = attempts
-        if len(attempts) >= 5:
-            return False
-
-    password_hash = hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), PASSWORD_SALT, 600_000
-    )
-    valid = hmac.compare_digest(username.encode("utf-8"), USERNAME.encode("utf-8"))
-    valid = hmac.compare_digest(password_hash, PASSWORD_HASH) and valid
-
-    with LOGIN_ATTEMPTS_LOCK:
-        if valid:
-            LOGIN_ATTEMPTS.pop(client_ip, None)
-        else:
-            LOGIN_ATTEMPTS.setdefault(client_ip, []).append(now)
-    return valid
 
 
 class AppHandler(BaseHTTPRequestHandler):
@@ -120,14 +80,10 @@ class AppHandler(BaseHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, format_string, *args):
-        # Do not log request bodies, which may contain login credentials.
         super().log_message(format_string, *args)
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path == "/api/session":
-            self.handle_session_status()
-            return
         if path in {"/api/words", "/api/quotes"}:
             self.handle_collection_get(path.rsplit("/", 1)[1])
             return
@@ -139,15 +95,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path == "/api/login":
-            self.handle_login()
-            return
-        if path == "/api/logout":
-            self.handle_logout()
-            return
         if path in {"/api/words", "/api/quotes"}:
-            if not self.require_session():
-                return
             try:
                 body = self.read_json_body()
                 store_name = path.rsplit("/", 1)[1]
@@ -156,76 +104,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_json(201, item)
             except ValueError as error:
                 self.send_json(400, {"error": str(error)})
+            except sqlite3.IntegrityError:
+                self.send_json(409, {"error": "Tento záznam už byl přidán."})
             except sqlite3.Error:
                 self.send_json(500, {"error": "Databázi se nepodařilo uložit záznam."})
             return
         self.send_json(404, {"error": "Požadovaná cesta nebyla nalezena."})
 
     def do_DELETE(self):
-        if not self.require_session():
-            return
-        match = re.fullmatch(r"/api/(words|quotes)/([A-Za-z0-9_-]{1,64})", urlsplit(self.path).path)
-        if not match:
-            self.send_json(404, {"error": "Požadovaný záznam nebyl nalezen."})
-            return
-        store_name, item_id = match.groups()
-        try:
-            with database_connection() as connection:
-                connection.execute(f"DELETE FROM {store_name} WHERE id = ?", (item_id,))
-            self.send_json(200, {"deleted": True})
-        except sqlite3.Error:
-            self.send_json(500, {"error": "Záznam se nepodařilo odebrat."})
-
-    def handle_session_status(self):
-        try:
-            session = self.get_session()
-            self.send_json(200, {"authenticated": session is not None})
-        except sqlite3.Error:
-            self.send_json(500, {"error": "Stav přihlášení se nepodařilo ověřit."})
-
-    def handle_login(self):
-        try:
-            body = self.read_json_body()
-        except ValueError as error:
-            self.send_json(400, {"error": str(error)})
-            return
-
-        if not isinstance(body, dict):
-            self.send_json(400, {"error": "Zadejte uživatelské jméno a heslo."})
-            return
-        username = body.get("username")
-        password = body.get("password")
-        if not isinstance(username, str) or not isinstance(password, str):
-            self.send_json(400, {"error": "Zadejte uživatelské jméno a heslo."})
-            return
-        if len(username) > 64 or len(password) > 1024:
-            self.send_json(400, {"error": "Uživatelské jméno nebo heslo je příliš dlouhé."})
-            return
-        if not valid_login(username, password, self.client_address[0]):
-            self.send_json(401, {"error": "Nesprávné uživatelské jméno nebo heslo."})
-            return
-
-        token = secrets.token_urlsafe(32)
-        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
-        expires_at = int(time.time()) + SESSION_TTL
-        with database_connection() as connection:
-            connection.execute(
-                "INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)",
-                (token_hash, expires_at),
-            )
-        self.send_json(
-            200,
-            {"authenticated": True},
-            cookie=self.session_cookie(token, SESSION_TTL),
-        )
-
-    def handle_logout(self):
-        token = self.get_cookie_token()
-        if token:
-            token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
-            with database_connection() as connection:
-                connection.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
-        self.send_json(200, {"authenticated": False}, cookie=self.session_cookie("", 0))
+        self.send_json(403, {"error": "Záznamy jsou společné a nelze je mazat."})
 
     def handle_collection_get(self, store_name):
         table_columns = {
@@ -250,11 +137,9 @@ class AppHandler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ValueError("Neplatná data záznamu.")
         item_id = body.get("id")
-        created_at = body.get("createdAt", int(time.time() * 1000))
         if not isinstance(item_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", item_id):
             raise ValueError("Neplatný identifikátor záznamu.")
-        if not isinstance(created_at, int) or isinstance(created_at, bool):
-            raise ValueError("Neplatné datum záznamu.")
+        created_at = int(time.time() * 1000)
 
         if store_name == "words":
             word = self.required_text(body, "word", 80)
@@ -301,11 +186,6 @@ class AppHandler(BaseHTTPRequestHandler):
                     """
                     INSERT INTO words (id, created_at, word, pronunciation, image)
                     VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                      created_at=excluded.created_at,
-                      word=excluded.word,
-                      pronunciation=excluded.pronunciation,
-                      image=excluded.image
                     """,
                     (
                         item["id"],
@@ -320,10 +200,6 @@ class AppHandler(BaseHTTPRequestHandler):
                     """
                     INSERT INTO quotes (id, created_at, text, author)
                     VALUES (?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                      created_at=excluded.created_at,
-                      text=excluded.text,
-                      author=excluded.author
                     """,
                     (item["id"], item["createdAt"], item["text"], item["author"]),
                 )
@@ -340,56 +216,12 @@ class AppHandler(BaseHTTPRequestHandler):
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             raise ValueError("Požadavek neobsahuje platný JSON.") from error
 
-    def require_session(self):
-        try:
-            if self.get_session() is not None:
-                return True
-        except sqlite3.Error:
-            self.send_json(500, {"error": "Přihlášení se nepodařilo ověřit."})
-            return False
-        self.send_json(401, {"error": "Pro pokračování se přihlaste."})
-        return False
-
-    def get_session(self):
-        token = self.get_cookie_token()
-        if not token:
-            return None
-        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
-        now = int(time.time())
-        with database_connection() as connection:
-            row = connection.execute(
-                "SELECT expires_at FROM sessions WHERE token_hash = ? AND expires_at > ?",
-                (token_hash, now),
-            ).fetchone()
-            connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
-        return row
-
-    def get_cookie_token(self):
-        for cookie in self.headers.get("Cookie", "").split(";"):
-            name, separator, value = cookie.strip().partition("=")
-            if separator and name == "gruscionary_session":
-                try:
-                    value.encode("ascii")
-                    return value
-                except UnicodeEncodeError:
-                    return None
-        return None
-
-    def session_cookie(self, token, max_age):
-        secure = "; Secure" if COOKIE_SECURE else ""
-        return (
-            f"gruscionary_session={token}; HttpOnly; SameSite=Strict; "
-            f"Path=/; Max-Age={max_age}{secure}"
-        )
-
-    def send_json(self, status, payload, cookie=None):
+    def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
-        if cookie:
-            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(body)
 
@@ -410,10 +242,6 @@ class AppHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    if not USERNAME or len(USERNAME) > 64:
-        raise SystemExit("Set APP_USERNAME to a non-empty username (maximum 64 characters).")
-    if len(PASSWORD) < 12:
-        raise SystemExit("Set APP_PASSWORD to a password with at least 12 characters.")
     initialize_database()
     server = ThreadingHTTPServer((HOST, PORT), AppHandler)
     print(f"Gruscionary listening on {HOST}:{PORT}")

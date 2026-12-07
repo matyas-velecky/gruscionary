@@ -55,30 +55,6 @@ button {
   border-bottom: 1px solid rgba(65, 83, 71, 0.12);
 }
 
-.login-toggle,
-.logout-button {
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.login-toggle:hover,
-.logout-button:hover {
-  border-color: #b7c3b4;
-  color: var(--green-dark);
-}
-
-.login-toggle:focus-visible,
-.logout-button:focus-visible {
-  outline: 2px solid #78917c;
-  outline-offset: 3px;
-}
-
 .viewer-note {
   margin: 0 0 20px;
   padding: 13px 15px;
@@ -88,99 +64,6 @@ button {
   color: #788179;
   font-size: 10px;
   line-height: 1.6;
-}
-
-.inline-login-button {
-  margin-left: 5px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--green-dark);
-  cursor: pointer;
-  font-size: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.inline-login-button:focus-visible {
-  outline: 2px solid #78917c;
-  outline-offset: 3px;
-}
-
-.login-section {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding: 48px 0;
-}
-
-.login-card {
-  width: min(100%, 390px);
-  padding: 34px 36px 29px;
-  border: 1px solid rgba(63, 81, 67, 0.1);
-  border-radius: 7px;
-  background: var(--paper);
-  box-shadow: 0 16px 50px rgba(44, 58, 46, 0.055), 0 2px 6px rgba(44, 58, 46, 0.025);
-}
-
-.login-mark {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 25px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #fffefa;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-style: italic;
-}
-
-.login-card .section-kicker {
-  margin-bottom: 9px;
-}
-
-.login-card h1 {
-  margin: 0 0 8px;
-  font-size: 34px;
-  letter-spacing: -0.8px;
-  line-height: 1.2;
-}
-
-.login-copy {
-  margin: 0 0 23px;
-  color: #788179;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.login-form {
-  display: grid;
-  gap: 15px;
-}
-
-.login-form .field {
-  gap: 7px;
-}
-
-.login-submit {
-  width: 100%;
-  min-height: 40px;
-  margin-top: 3px;
-}
-
-.login-status {
-  min-height: 14px;
-  margin: -5px 0 0;
-  color: #8a6758;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.login-status:empty {
-  display: none;
 }
 
 .brand {
@@ -848,10 +731,6 @@ h1 em {
     height: 68px;
   }
 
-  .login-section {
-    padding: 32px 0;
-  }
-
   .intro {
     padding: 45px 0 32px;
   }
@@ -906,10 +785,6 @@ h1 em {
   .library {
     padding-right: 15px;
     padding-left: 15px;
-  }
-
-  .login-card {
-    padding: 28px 22px 24px;
   }
 
   .tabs {
