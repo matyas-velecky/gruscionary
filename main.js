@@ -10,8 +10,8 @@ const quoteEmpty = document.querySelector("#quote-empty");
 const statusMessage = document.querySelector("#status-message");
 
 const supabaseUrl = window.GRUSCIONARY_CONFIG?.supabaseUrl?.replace(/\/+$/, "");
-const supabaseAnonKey = window.GRUSCIONARY_CONFIG?.supabaseAnonKey;
-const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+const supabasePublishableKey = window.GRUSCIONARY_CONFIG?.supabasePublishableKey;
+const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
 const supabaseConfigMessage =
   "Doplňte URL projektu a veřejný klíč Supabase v souboru config.js.";
 let words = [];
@@ -118,7 +118,7 @@ async function apiRequest(table, { method = "GET", body } = {}) {
   const url = new URL(`${supabaseUrl}/rest/v1/${table}`);
   const headers = {
     Accept: "application/json",
-    apikey: supabaseAnonKey,
+    apikey: supabasePublishableKey,
   };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";

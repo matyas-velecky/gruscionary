@@ -47,7 +47,7 @@ Nejdřív nastavte Supabase podle následující části a poté otevřete <http
      on public.quotes for insert to anon with check (true);
    ```
 
-3. V Supabase otevřete **Project Settings → API** a zkopírujte Project URL a veřejný `anon`/publishable key do `config.js`. Veřejný klíč je určený pro frontend; nikdy sem nevkládejte `service_role` secret key.
+3. V dashboardu Supabase otevřete projekt a přejděte na **Project Settings → API Keys**. Zkopírujte **Publishable key** (začíná `sb_publishable_`) do `supabasePublishableKey` v `config.js`. Project URL vložte do `supabaseUrl`. Publishable key je určený pro frontend; nikdy nepoužívejte Secret key (`sb_secret_...`).
 4. Publikujte `index.html`, `style.css`, `main.js`, `config.js` a `god.jpg` přes GitHub Pages.
 
 Zápis je veřejný a anonymní, stejně jako čtení. Protože kdokoli může přidávat záznamy, veřejný web může být zneužit pro spam. Přidejte ochranu proti zneužití, pokud ji váš projekt vyžaduje. Dříve uložené záznamy v `localStorage` zůstávají na původním zařízení a nejsou automaticky odesílány do sdílené databáze.
