@@ -1,4 +1,4 @@
 window.GRUSCIONARY_CONFIG = {
   supabaseUrl: "",
-  supabasePublishableKey: "",
+  supabasePublishableKey: "112358132134",
 };
